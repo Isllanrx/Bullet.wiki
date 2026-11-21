@@ -11,14 +11,15 @@ Welcome to the official technical documentation for **Bullet** — an open-sourc
 - **[Installation and CLI](Installation-and-CLI)** — Windows installer, PowerShell CLI, macOS Intel & Apple Silicon CLI, and building from source.
 
 ### Core & Application Architecture
-- **[Architecture](Architecture)** — Multi-crate Rust workspace, dependency boundaries, `Supervisor` + `tokio::sync::watch` concurrency, and `xtask` quality gates.
+- **[Architecture](Architecture)** — Multi-crate Rust workspace, dependency boundaries, `Supervisor` + `tokio::sync::watch` concurrency, structured logging policy, and `xtask` quality gates.
 - **[Core State and Domain](Core-State-and-Domain)** — `bullet-core`: `AppState`, named transitions, `GamePhase`, `SelectionOrigin`, `IdentityLoadout` sanitization, and `OverlayCommand`.
+- **[Domain Rules and Glossary](Domain-Rules-and-Glossary)** — Selection precedence (Manual > Preset > Historic > Random), Classic Rift (JADE) ID offsets, patch-compatibility theory (redirect vs content mods), and terminology glossary.
 
 ### Client, Assets & Overlay Methodology
-- **[LCU Integration and UI Modes](LCU-Integration-and-UI-Modes)** — `bullet-lcu` & `bullet-platform`: universal lockfile + cmdline discovery (all Riot regions & WeGame), WebSocket/REST sync, skin registration, Slint desktop window vs native In-Client UI, and dynamic i18n.
+- **[LCU Integration and UI Modes](LCU-Integration-and-UI-Modes)** — `bullet-lcu` & `bullet-platform`: universal lockfile + cmdline discovery (all Riot regions & WeGame), WebSocket/REST sync, skin registration, Slint desktop window vs In-Client mode, and dynamic i18n.
 - **[WAD and Skin Generation](WAD-and-Skin-Generation)** — `bullet-wad` & `bullet-classic`: WAD v3.4 parser/writer, `.bin` (`PROP`) rebasing, slot-0 skin generation, Exalted/multi-form `keep_default_visible` (`Ctrl+5`), loading-screen `RST v5` names, TFT cosmetics, Classic Rift (JADE), and 12-domain skin audits.
-- **[Overlay Pipeline and Mod Compat](Overlay-Pipeline-and-Mod-Compat)** — `bullet-inject` & `bullet-app`: parallel `mmap` game WAD indexing, incremental `OverlayBuilder`, `OverlayCache`, custom mod repair (`mod_compat`), debounced arming, match stats (`skin_stats.json`), and one-click support tools.
+- **[Overlay Pipeline and Mod Compat](Overlay-Pipeline-and-Mod-Compat)** — `bullet-inject` & `bullet-app`: parallel `mmap` game WAD indexing, incremental `OverlayBuilder`, `OverlayCache`, `safe_extract_zip`, custom mod repair (`mod_compat`), debounced arming, match stats (`skin_stats.json`), and redacted diagnostics.
 
 ### Platform & Security
 - **[macOS Support](macOS-Support)** — OS-isolated `#[cfg(target_os = "macos")]` architecture, `.app` bundle discovery, Mach-O build stamp hashing, main-thread AppKit/Slint event loop, and built-in 64-bit Mach-O patcher (`x86_64` & `arm64`).
-- **[Party Mode and Security](Party-Mode-and-Security)** — `bullet-party`, `bullet-relay` & `relay-worker/`: E2EE `X25519` + `XChaCha20-Poly1305` sync, Cloudflare Durable Object relay, Ed25519-signed updates, build provenance attestations, StarGate OAuth, and zero telemetry.
+- **[Party Mode and Security](Party-Mode-and-Security)** — `bullet-party`, `bullet-relay` & `relay-worker/`: E2EE `X25519` + `XChaCha20-Poly1305` sync, Cloudflare Durable Object relay, anti-spoof validation, Ed25519-signed updates, threat model, and zero telemetry.

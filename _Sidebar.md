@@ -3,9 +3,10 @@
 - [[Home]]
 - [[Installation and CLI|Installation-and-CLI]]
 
-**Architecture & Core**
+**Architecture & Domain**
 - [[Architecture]]
 - [[Core State and Domain|Core-State-and-Domain]]
+- [[Domain Rules and Glossary|Domain-Rules-and-Glossary]]
 
 **Client & Asset Pipeline**
 - [[LCU Integration and UI Modes|LCU-Integration-and-UI-Modes]]

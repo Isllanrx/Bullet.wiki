@@ -14,15 +14,21 @@ Bullet's overlay pipeline is engineered to prepare match overlays in tens to hun
 3. **Map11 Collision Guard:** Prevents champion-slot mods from accidentally overriding `Map11.wad.client` shared entries.
 4. **Overlay Cache (`OverlayCache`):** Records a fingerprint of `(game_dir stamp, OVERLAY_BUILDER_REVISION, active mod hashes)` so re-picking the same loadout skips WAD rewriting completely.
 
-## Debounced Arming & Hook Confirmation (`InjectionTrigger`)
+## Debounced Arming & Safe Hook Window (`InjectionTrigger`)
 
 - **100 ms / 900 ms Debounce:** Initial picks arm after `100 ms`; subsequent switches debounce at `900 ms` so rapid browsing does not waste disk I/O.
 - **No Polling Ticker:** Arming is triggered strictly by selection changes, never by a fixed-frequency loop.
 - **2-Second Safe Hook Window:** Bullet never hooks an already-loading game process older than `SAFE_HOOK_WINDOW` (`2 s`) unless explicitly configured (`HOOK_LOADING_GAME`), preventing mid-load corruption.
 - **Explicit Hook Confirmation:** The pipeline distinguishes `Armed`, `Hooked` (`Confirmed`), `Unconfirmed`, `Failed`, and `PatcherExited`, surfacing exact status in the tray and logs.
 
-## Custom Mod Repair & Match Statistics (`bullet-app`)
+## Safe Archive Extraction & Custom Mod Repair (`bullet-platform` & `mod_compat`)
 
-- **Custom Mod Repair (`mod_compat`):** On startup (and via **Support → Repair skins and mods**), Bullet scans `.fantome`, `.modpkg`, and `.zip` mods in `custom_mods/`, repairs stale `.bin` links against the installed game version, backs up untouched originals in `state/mod_originals/`, and allows one-click restoration.
-- **Local Match Statistics (`live_game` & `stats.rs`):** Tracks per-skin wins, losses, and win rate from live game end events into `state/skin_stats.json`, displayed cleanly on the **Home** tab.
-- **Diagnostics Export:** **Support → Export diagnostics** packages redacted logs (masking user profile paths and UUIDs) into a single archive for issue reporting.
+- **`safe_extract_zip` Limits & Traversal Guards:** Validates every ZIP/archive entry before writing — rejects `..`, absolute paths, symlinks, junctions, and canonicalizes paths with `Path::starts_with`. Enforces hard bounds (`16 GB` total, `8 GB` per file, `200,000` entries) after checking free disk space.
+- **Atomic State Persistence (`atomic_write`):** Writes config, presets, and history to a temporary file on the same volume, `fsync`s, and atomically renames.
+- **Custom Mod Repair (`mod_compat`):** On startup (and via **Support → Repair skins and mods**), Bullet scans `.fantome`, `.modpkg`, and `.zip` mods in `custom_mods/`, repairs stale `.bin` links against the installed game version, backs up untouched originals in `state/mod_originals/`, and supports one-click restoration.
+
+## Match Statistics & Redacted Diagnostics (`bullet-app`)
+
+- **Local Match Statistics (`live_game` & `stats.rs`):** Tracks per-skin wins, losses, and win rate from live game end events into `state/skin_stats.json`, displayed on the **Home** tab.
+- **Structured Logging (`tracing`):** File logs default to `INFO` (configurable via `BULLET_LOG` / `RUST_LOG`), rotated across 7 daily files, with non-blocking appender drop counters. Secret tokens and party keys are never logged.
+- **Diagnostics Export:** **Support → Export diagnostics** redacts Windows/macOS user profile paths and UUIDs (`diagnostics/control_panel/redact.rs`) before packaging logs.
