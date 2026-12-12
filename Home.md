@@ -19,6 +19,7 @@ Welcome to the official technical documentation for **Bullet** — an open-sourc
 - **[LCU Integration and UI Modes](LCU-Integration-and-UI-Modes)** — `bullet-lcu` & `bullet-platform`: universal lockfile + cmdline discovery (all Riot regions & WeGame), WebSocket/REST sync, skin registration, Slint desktop window vs In-Client mode, and dynamic i18n.
 - **[WAD and Skin Generation](WAD-and-Skin-Generation)** — `bullet-wad` & `bullet-classic`: WAD v3.4 parser/writer, `.bin` (`PROP`) rebasing, slot-0 skin generation, Exalted/multi-form `keep_default_visible` (`Ctrl+5`), loading-screen `RST v5` names, TFT cosmetics, Classic Rift (JADE), and 12-domain skin audits.
 - **[Overlay Pipeline and Mod Compat](Overlay-Pipeline-and-Mod-Compat)** — `bullet-inject` & `bullet-app`: parallel `mmap` game WAD indexing, incremental `OverlayBuilder`, `OverlayCache`, `safe_extract_zip`, custom mod repair (`mod_compat`), debounced arming, match stats (`skin_stats.json`), and redacted diagnostics.
+- **[On-Disk Injection](On-Disk-Injection)** — The default injection provider: the skin is written into the game's own WAD archives with their tables of contents unchanged, the `skin0.bin` dependency stub, donor slots in `Global.wad.client`, the named arming sequence, and crash recovery.
 
 ### Platform & Security
 - **[macOS Support](macOS-Support)** — OS-isolated `#[cfg(target_os = "macos")]` architecture, `.app` bundle discovery, Mach-O build stamp hashing, main-thread AppKit/Slint event loop, and built-in 64-bit Mach-O patcher (`x86_64` & `arm64`).

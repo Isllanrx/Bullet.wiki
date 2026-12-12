@@ -12,6 +12,7 @@
 - [[LCU Integration and UI Modes|LCU-Integration-and-UI-Modes]]
 - [[WAD and Skin Generation|WAD-and-Skin-Generation]]
 - [[Overlay Pipeline and Mod Compat|Overlay-Pipeline-and-Mod-Compat]]
+- [[On-Disk Injection|On-Disk-Injection]]
 
 **Platform & Security**
 - [[macOS Support|macOS-Support]]

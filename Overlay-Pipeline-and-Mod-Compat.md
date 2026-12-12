@@ -1,6 +1,6 @@
 # Overlay Pipeline and Mod Compatibility (`bullet-inject` & `bullet-app`)
 
-Bullet's overlay pipeline is engineered to prepare match overlays in tens to hundreds of milliseconds without touching Riot's game files.
+Bullet's overlay pipeline prepares match content in tens to hundreds of milliseconds. Two providers consume it. The **on-disk** provider, the default, writes the skin into the game's own WAD archives before the game starts and restores them afterwards, with their tables of contents untouched — see **[On-Disk Injection](On-Disk-Injection)**. The bridge providers instead build a separate overlay tree and leave the installation untouched. The sections below describe the shared indexing, caching and arming machinery.
 
 ## Parallel Game Indexing (`overlay_builder::game_index`)
 
@@ -32,3 +32,13 @@ Bullet's overlay pipeline is engineered to prepare match overlays in tens to hun
 - **Local Match Statistics (`live_game` & `stats.rs`):** Tracks per-skin wins, losses, and win rate from live game end events into `state/skin_stats.json`, displayed on the **Home** tab.
 - **Structured Logging (`tracing`):** File logs default to `INFO` (configurable via `BULLET_LOG` / `RUST_LOG`), rotated across 7 daily files, with non-blocking appender drop counters. Secret tokens and party keys are never logged.
 - **Diagnostics Export:** **Support → Export diagnostics** redacts Windows/macOS user profile paths and UUIDs (`diagnostics/control_panel/redact.rs`) before packaging logs.
+
+## On-Disk Placement (`wadalign`)
+
+With the on-disk provider the overlay archive is never written. `plan` indexes the game, merges the
+active mods and drops whatever is identical to the base game, all in memory, and the placement is
+computed from those entries. Only the chosen slots are written — typically a few hundred kilobytes
+instead of a full archive rewrite, which is what makes arming viable on a mechanical drive.
+
+See **[On-Disk Injection](On-Disk-Injection)** for the table-of-contents constraint, the `skin0.bin`
+stub, donor slots, the arming steps and the recovery guarantees.
