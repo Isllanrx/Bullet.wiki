@@ -1,34 +1,42 @@
 # LCU Integration and UI Modes (`bullet-lcu` & `bullet-platform`)
 
-Bullet integrates with the League Client Update (LCU) using standard client APIs without modifying Riot's installation or requiring external plugin loaders.
+Bullet integrates with the League Client Update (LCU) using standard client APIs without Pengu Loader
+and without modifying Riot's client binaries.
 
-## Universal LCU Discovery (`bullet-lcu`)
+## Universal LCU & Standalone TFT Discovery
 
-Bullet connects to the running League Client across all global Riot regions and regional variants (including China/WeGame):
-1. **Lockfile Discovery (`Lockfile::find_lockfile_path`):** Searches explicit overrides (`LCU_LOCKFILE`), running `CLIENT_EXES` process directories (walking `.app/Contents/LoL` ancestors on macOS), and Riot Client metadata (`%ProgramData%\Riot Games\Metadata` on Windows, `/Users/Shared/Riot Games/Metadata` on macOS).
-2. **Command-Line Credential Fallback (`Lockfile::parse_ux_cmdline`):** If the `lockfile` is unavailable or locked, `bullet_platform::process::query_process_cmdline` reads `--app-port` and `--remoting-auth-token` directly from `LeagueClientUx` (via `NtQueryInformationProcess(60)` without `PROCESS_VM_READ` on Windows, or `/bin/ps` on macOS).
-3. **Stale Lockfile Rejection (`Lockfile::is_client_alive`):** Every discovered lockfile verifies that the target PID is still alive (`ProcessFinder::find_first_thread_id`) before attempting a TLS connection.
-
-## Real-Time LCU Observer & Registration
-
-- **Event-Driven WebSocket + REST Fallback (`LcuObserver`):** Subscribes to LCU WebSocket events (`/lol-gameflow/v1/gameflow-phase`, `/lol-champ-select/v1/session`, `/lol-lobby/v2/lobby`) and falls back to bounded REST polling if a socket disconnects.
-- **Loading Card Synchronization (`skin_registration`):** Before the match launches, Bullet registers the chosen skin (or parent skin if using an unowned chroma) with the LCU so teammates and the loading screen card reflect the intended selection.
-- **Reconnect Recovery:** If a match drops to `GamePhase::Reconnect`, Bullet preserves the active champion/skin context and re-arms the overlay cleanly for reconnection.
+Bullet connects across all Riot International regions, Tencent/WeGame installs, and standalone TFT:
+1. **Lockfile Discovery (`Lockfile::find_lockfile_path`):** Searches explicit overrides (`LCU_LOCKFILE`),
+   running client process directories (`LeagueClient.exe`, `LeagueClientUx.exe`, `TFTClient.exe`,
+   `TFTClientUx.exe`), WeGame's `LeagueClient/lockfile` layout, and Riot Client metadata (`league_of_legends.*`
+   and `tft.*` / `teamfight_tactics.*` patchlines).
+2. **Command-Line Credential Fallback (`Lockfile::parse_ux_cmdline`):** Reads `--app-port` and
+   `--remoting-auth-token` via `NtQueryInformationProcess(60)` on Windows (no `PROCESS_VM_READ`) or
+   `/bin/ps` on macOS.
+3. **Tencent/WeGame Compatibility:** Automatically recognizes `wegame`/`rail_apps`/`TCLS`/`Global.zh_CN.wad.client`
+   and `LeagueClient/Config/LeagueClientSettings.yaml`, keeping the Control Panel status green when
+   the Tencent client runs elevated by default.
+4. **Reconnect Skin Switching:** Dropping to `GamePhase::Reconnect` resets failed-arm guards,
+   displays the Slint selector, waits briefly if the game process is still exiting, and re-arms the
+   newly chosen skin cleanly before reconnecting.
 
 ## Two Selection Modes (`IN_CLIENT_UI`)
 
-Users can toggle between two selection modes from the **Home** tab of the Slint Control Panel:
+1. **Native In-Client Mode (`bullet_ltk` via CDP):**
+   - Synchronizes champion skins, chromas, custom mods, Identity cosmetics, Party status, and the
+     **TFT Cosmetics** tab (Tacticians, Booms, Portals, Arenas) directly inside the client without
+     Pengu Loader or external managers.
+   - Uses adaptive CDP pacing (backoff after timeouts, relaxed idle polling outside Champ Select) and
+     suppresses desktop chroma bulk-fetching while the Slint overlay is hidden to prevent client stutter.
+   - Automatically falls back to the Slint desktop window during `Reconnect` or if CDP is unavailable.
 
-1. **Bullet Desktop Window (Default):**
-   - Borderless floating Slint overlay positioned dynamically next to the League Client window (`client_window_state`).
-   - Supports on-demand hover previews for skins and chromas (16-way concurrent fetch in `bullet-app::selection::catalog::preview` plus a prioritized `urgent_preview` channel for instant hover response).
-   - Keyboard-accessible 4-tab Control Panel (`Home | Skins | Party | Support`) built in Slint with WCAG 2.1 AA contrast.
+2. **Bullet Desktop Window (Slint):**
+   - Borderless floating overlay positioned dynamically next to the League Client window.
+   - 4-tab Control Panel (`Home | Skins | Party | Support`) with WCAG 2.1 AA contrast, StarGate
+     one-click "Copy code", and zero unnecessary startup popups when `OnDisk` is ready.
 
-2. **In-Client Mode:**
-   - Synchronizes catalog state, active selections, chromas/forms, custom mod slots, and Party actions through `OverlayCommand` and `OverlaySession` in `bullet-app` / `bullet-core`.
-   - Automatically falls back to the native Slint desktop window during `Reconnect` or whenever in-client synchronization is inactive.
+## Synchronized Localization (`bullet_platform::i18n`)
 
-## Dynamic Localization (`bullet_platform::i18n`)
-
-- `catalog::resolve_locale` queries `/riotclient/region-locale` when building the champion catalog and calls `i18n::set_active_locale`.
-- Bullet ships hand-written translations for **English (`en`)**, **Português BR (`pt`)**, and **Español (`es`)**, falling back to the OS locale when another client language is active. Skin and chroma display names are fetched already localized from the LCU.
+Bullet ships complete translations for **English (`en`)**, **Português BR (`pt`)**, **Español (`es`)**,
+**简体中文 (`zh`)**, and **繁體中文 (`tw`)**. Changing the language in the desktop Control Panel
+immediately propagates `active_language().code()` to the in-client UI and re-renders active views.

@@ -2,22 +2,37 @@
 
 ## Party Mode (End-to-End Encrypted Sync)
 
-- **Key Exchange & Cipher (`bullet-party`):** Lobby members exchange ephemeral `X25519` keys and encrypt skin, chroma, form, and profile identity payloads using `XChaCha20-Poly1305` with a random 192-bit nonce per message.
-- **Room Code vs. Lobby Room:**
-  - **By Code (`BULLET1:...`):** Room key is derived solely from the 32-byte secret in the shared code (valid for `1 hour`; `PartyToken`'s `Debug` impl omits the key so it is never logged).
-  - **By Lobby:** Players in the same non-custom lobby derive a room from `partyId` and only announce or apply skins after explicitly accepting the **Join Party** prompt.
-- **Anti-Spoof Roster Verification:** Every peer announcement is verified against the real match/lobby roster (`PUUID` + `championId`); mismatched announcements are discarded.
-- **Zero-Knowledge Relay (`relay-worker/` & `bullet-relay`):** The relay (hosted on Cloudflare Workers with Durable Objects, or self-hosted via `bullet-relay`) forwards encrypted frames (`max 5 members`, `256 KB` message cap, `4 KB` ciphertext cap) without inspecting or storing plaintext skin/identity choices.
-- **Header Token Auth:** Relay connections authenticate using the `x-bullet-relay-token` request header over TLS (`wss://`).
-- **Identity Sanitization (`IdentityLoadout`):** Incoming icons, borders, banners, titles, and tokens are strictly validated against XSS, CSS injection, and path traversal before rendering.
+- **Cipher & Key Derivation (`bullet-party`):** Room keys stay strictly on client devices. Skin,
+  chroma, form, and profile identity payloads are encrypted with `ChaCha20-Poly1305` (`v=1`) using a
+  fresh random nonce per announcement.
+- **Supported Modes:** Works across Draft, Ranked, ARAM, Arena, Swiftplay/Quickplay, and Classic
+  Rift (JADE), including teammate loading-screen skin names, fast last-second re-arming when a
+  teammate swaps picks before launch, and balanced `ux/fonts` pool reservation for 5-stacks.
+- **Anti-Replay & Anti-Spoof Validation (S8, S11):**
+  - Every `Announcement` binds `member_id` inside the authenticated ciphertext and carries a monotonic
+    `seq: u64`. Replayed or out-of-order announcements with a regressed `seq` are rejected locally.
+  - Every peer pick is verified against the live match/lobby roster (`PUUID` + `championId`);
+    disputed `PUUID` claims drop both conflicting announcements.
+- **Hardened Zero-Knowledge Relay (`bullet-relay` & `relay-worker/` — S12):**
+  - Enforces `MAX_MEMBERS = 10`, `MAX_MESSAGE_BYTES = 8192`, `JOIN_TIMEOUT = 15s` (closes unjoined
+    sockets with WebSocket code `4008`), `CLOSE_REPLACED = 4000`, `CLOSE_ROOM_FULL = 4009`, and
+    `MAX_CONNECTIONS_PER_IP = 16` (HTTP `429` / RAII `IpLimiter`).
+  - Heartbeat ping every `30s` with a `60s` pong deadline and automatic fallback relay rotation.
+  - See [docs/observability.md](https://github.com/Isllanrx/Bullet/blob/dev/docs/observability.md)
+    for the full event and close-code table.
 
-## Process & Runtime Security
+## Process, Installer & Compliance Security (S7, S13, RNF-039/055/056)
 
-- **Least Privilege (`asInvoker`):** Bullet never elevates at runtime on Windows (`asInvoker`) and never suspends game threads or requests `SeDebugPrivilege`.
-- **Signed Releases & Verified Self-Update:** Official releases publish `SHA256SUMS`, an Ed25519 signature (`SHA256SUMS.sig`), and a GitHub build provenance attestation. Bullet verifies the Ed25519 signature against its pinned public key (`RELEASE_PUBLIC_KEY`) and re-hashes the installer before launching it.
-- **Threat Model Summary:**
-  - Malicious `.fantome`/`.zip` → `safe_extract_zip` bounds, canonical path checks, symlink/junction blocking.
-  - Dangling `.bin` links → refused/repaired before injection to prevent loading-screen crashes.
-  - Untrusted relay/peer payload → AEAD authenticated decryption + field validation + roster anti-spoof.
-  - Tampered update → TLS + Ed25519 `SHA256SUMS.sig` + pre-launch SHA-256 re-check.
-- **No Telemetry:** Bullet collects zero analytics or usage telemetry; update checks can be disabled with `BULLET_UPDATE_CHECK=0`.
+- **Least Privilege & Per-User Data Isolation (S13):** Bullet runs as a standard user (`asInvoker`).
+  The Windows installer writes binaries only under `Program Files\Bullet` and never creates state in
+  the elevated installer's `%LOCALAPPDATA%`; per-user folders (`state`, `logs`, `library`,
+  `custom_mods`) and `party.json` are created on first launch inside the active desktop user's profile.
+- **Verified Installation (`install.ps1` — S7):** Enforces strict 64-hex `SHA256SUMS` verification,
+  validates detached `SHA256SUMS.sig`/`.asc` when present, checks Authenticode via
+  `Get-AuthenticodeSignature` (aborting on tampered/untrusted signatures), and supports
+  `-RequireSigned` / `-ExpectedSigner` for pinned signer verification.
+- **Unknown Format Resilience (RNF-039):** Malformed archives, traversal paths, reparse points,
+  zip bombs, and unknown WAD compression types fail safely with typed errors without corrupting game files.
+- **Zero Telemetry & Data Retention (RNF-055/056):** No analytics, crash reporting, or credentials
+  are sent externally; relay state exists solely in volatile RAM during active connections. See
+  [docs/security.md](https://github.com/Isllanrx/Bullet/blob/dev/docs/security.md).

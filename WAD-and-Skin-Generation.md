@@ -1,33 +1,47 @@
 # WAD and Skin Generation
 
-Bullet generates skins, chromas, forms, and cosmetics directly from the League of Legends installation (`DATA/FINAL/Champions/*.wad.client` and shared archives) without bundling copyrighted game assets.
+Bullet generates skins, chromas, forms, and cosmetics directly from the installed League of Legends
+archives (`DATA/FINAL/Champions/*.wad.client` and shared WADs) without bundling copyrighted game assets.
 
-## WAD v3.4 Reader & Overlay Writer (`bullet-wad`)
+## WAD v3.4 Reader, Solver & SIMD Kernels (`bullet-wad`)
 
-- **Full Compression Support:** Reads raw (`0`), gzip (`1`), redirection (`2`), zstd (`3`), and zstd-chunked (`4`) entries, including `.subchunktoc` lookup for raw `TEX` headers.
-- **Bounds-Checked Parsing:** All TOC offsets and declared sizes are validated against file/buffer bounds and capped to prevent malformed-archive panics or unbounded allocations (`WadError::SizeMismatch`).
-- **Incremental Overlay Output:** `OverlayManager` and `overlay_builder` clone only modified WAD mounts, preserve original game headers and untouched compressed entries, and skip identical entries as no-ops. `OverlayCache` fingerprints the game build and active mod list to skip redundant rebuilds.
+- **Full Compression Support:** Reads raw (`0`), gzip (`1`), redirection (`2`), zstd (`3`), and
+  zstd-chunked (`4`) entries, including `.subchunktoc` lookup for raw `TEX` headers.
+- **Runtime AVX2 `core::arch::asm!` Kernels (`x86_64`):**
+  - `xxh3_asm`: 8-lane AVX2 `XXH3_64` accumulator/scramble (~25.6 GB/s, 2.13x faster than scalar).
+  - `ascii_asm`: zero-allocation 32-byte/cycle ASCII case-fold + `wad_path_hash` (1.86x faster).
+  - `dxt_asm`: AVX2 DXT5 block encoder for texture downscaling fallback (`2.37 ms` for 512x512).
+  - Automatic runtime dispatch via `is_x86_feature_detected!("avx2")` with portable Rust fallback
+    for macOS (`arm64`/`x86_64`) and non-AVX2 CPUs.
+- **Bounds-Checked Parsing (RNF-039):** All TOC offsets, sizes, and unknown compression types return
+  typed errors (`WadError::UnsupportedCompression`, `WadError::SizeMismatch`) instead of panicking.
+- **`.modpkg` Layer Support:** Reads multi-layer `.modpkg` archives (`all_wads`, `layer_names`,
+  `path_map`) with deterministic priority merging alongside `.fantome`, `.zip`, and folder mods.
 
-## Skin, Chroma & Multi-Form Pipeline (`bullet-classic`)
+## Skin, Chroma, Multi-Form & Audio Pipeline (`bullet-classic`)
 
-- **Slot-0 Rebasing:** Rebuilds the selected skin, chroma, or form onto slot `0` (`skin0.bin`) while preserving material overrides, linked bins, animations, VFX, and Wwise audio banks.
-- **Exalted & Multi-Form Visibility (`keep_default_visible`):** During initial form transitions (`Ctrl+5`), `keep_default_visible(swaps, initially_hidden)` ensures submeshes that start visible on the base model are never accidentally hidden when secondary form groups initialize.
-- **Loading Screen Skin Names (`loading_name`):** Generates localized loading-screen overrides (`StringOverrides` / `RST v5`) so the chosen skin name displays on the loading card.
-- **TFT Cosmetics (`tft`):** Generates `bullet_tft_cosmetics` mods remapping `PROP` `.bin` entries for Tacticians (`Companions.wad.client`), Booms/Portals (`Global.wad.client`), and Arenas (`Map22.wad.client`).
-- **Custom Mod Validation & Repair (`mod_compat`):** Validates `.fantome`, `.modpkg`, and `.zip` mods against the installed game patch, backs up originals under `state/mod_originals/`, and supports one-click restore/repair.
+- **Slot-0 Rebasing (`baseskin_rebase = 11`):** Rebuilds the chosen skin, chroma, or form onto slot
+  `0` (`skin0.bin`) while preserving material overrides, linked bins, animations, VFX, and sub-character
+  BIN copies across `Map11`/`Map12`/`Map30`/`Map453`.
+- **Exalted & Multi-Form `Ctrl+5` Cycles:** Builds form markers, persistent conditions, per-form
+  stencil VFX, merged multi-form `.skn`/`.skl` (keeping `BONE_PALETTES_FLAG`), and gear sound switches
+  so forms cycle with `Ctrl+5` and persist across movement and spell casts.
+- **Localized VO & Multi-Companion Sidecar Merge:** `baseskin::banks` resolves `VO/<locale>/...`
+  across `{Champion}.{locale}.wad.client` (`en_US`, `pt_BR`, `zh_CN`, `ko_KR`, etc.) and merges
+  sidecar VO events across the main champion and all companions (e.g., Elementalist Lux forms)
+  without overwriting the main champion's voice lines.
+- **Loading Screen Skin Names (`loading_name`):** Updates `lol.stringtable` (`RST v5` with suffix
+  compression) so the selected skin name appears on the loading card for both local and Party picks.
+- **TFT Cosmetics (`tft`):** Builds `bullet_tft_cosmetics` mods remapping `PROP` `.bin` entries for
+  Tacticians (`Companions.wad.client`), Booms/Portals (`Global.wad.client`), and Arenas
+  (`Map22.wad.client`), armed directly from TFT lobbies without `ChampSelect`.
+- **Classic Rift (JADE):** Full support for offset Classic champion/skin IDs (`+60000` / `+60000000`),
+  including Party Mode sync.
 
-## 12-Domain Skin Audit (`xtask skin-audit`)
+## Exhaustive Audits (`xtask wadalign-audit` & `xtask skin-audit`)
 
-`xtask skin-audit --forms` validates every generated champion skin, chroma, and form across 12 technical domains:
-1. Meshes (`.skn` / `.scb`)
-2. Skeletons (`.skl` parent hierarchy)
-3. Animations (`.anm`)
-4. Animation graphs (`AnimationGraphData`)
-5. Materials & shaders (`StaticMaterialDef`)
-6. Textures (`.tex` / `.dds`)
-7. Particle systems (`VfxSystemDefinitionData`)
-8. Wwise audio banks (`.bnk` / `.wpk`)
-9. Submesh & `Ctrl+5` form visibility
-10. Chromas & material overrides
-11. HUD icons, splash, and VO links
-12. WAD v3.4 packaging integrity
+- `cargo xtask wadalign-audit` validates all 174 champions (9,155 skins/chromas) against the live
+  game archives, verifying `dropped=0`, `integrity_errors=0`, and chunk alignment across all skins.
+- `cargo xtask skin-audit --forms` validates meshes (`.skn`), skeletons (`.skl`), animations (`.anm`),
+  animation graphs, materials, textures (`.tex`/`.dds`), VFX, Wwise audio (`.bnk`/`.wpk`), `Ctrl+5`
+  submesh visibility, chromas, HUD/VO links, and WAD packaging integrity.

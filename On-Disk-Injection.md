@@ -1,83 +1,75 @@
 # On-Disk Injection (`bullet-inject::wadalign`)
 
 Bullet's primary injection provider writes the chosen skin **into the game's own WAD archives**,
-before the game process starts, and restores them afterwards. There is no in-game DLL of our own and
-no suspended process: the game simply reads files that already hold the skin.
+before the game process starts, and restores them afterwards. There is no in-game DLL hook and no
+suspended process: the game simply reads files that already hold the skin.
 
 > **What this means for your installation.** Files under `DATA/FINAL/` are modified while a match is
 > armed and restored when it ends. If anything ever leaves them inconsistent — a crash at the wrong
 > moment, or two skin tools armed at once — the Riot Client's own file verifier is the way back:
-> **League of Legends → Settings → Repair**. It revalidates the installation and re-downloads only
+> **League of Legends -> Settings -> Repair**. It revalidates the installation and re-downloads only
 > the blocks that differ.
 
 ## The constraint: the table of contents never changes
 
 A WAD archive's table of contents records, for every entry, its offset, compressed size,
-uncompressed size and an `XXH3_64` checksum of the stored bytes. The game refuses an archive whose
+uncompressed size, and an `XXH3_64` checksum of the stored bytes. The game refuses an archive whose
 table does not describe its contents.
 
-So Bullet never rewrites the table. A slot's replacement payload is built to occupy **exactly** the
-original compressed size, and 32 bytes inside a skippable `zstd` frame are solved so that
-`xxh3_64(chunk)` equals the checksum the table already records. The game reads new content through
-an unchanged table.
+Bullet never rewrites the table. Every replacement payload is built to occupy **exactly** the
+original compressed size, and 32 bytes inside a skippable `zstd` frame (or raw padding block for
+`.bnk` audio banks) are solved so that `xxh3_64(chunk)` equals the checksum the table already
+records. On `x86_64` CPUs with AVX2, the `XXH3_64` solver, ASCII path hashing, and DXT5 texture
+encoder dispatch to `core::arch::asm!` SIMD kernels at runtime with a portable Rust fallback.
 
-## Why the swap happens in `skin0.bin`
+## Two-stage BIN rewrite & `skin0.bin` stub
 
-A player who does not own a skin is sent `SkinID(0)` by the server — this is visible in the game's
-own log. Overriding a higher skin slot therefore changes nothing. The swap has to happen in what
-slot 0 loads.
+A player who does not own a skin is sent `SkinID(0)` by the server. Bullet replaces the champion's
+`data/characters/<champion>/skins/skin0.bin` with a `PROP` v3 stub carrying dependency links to the
+real skin's parts hosted in donor slots.
 
-Bullet replaces the champion's `data/characters/<champion>/skins/skin0.bin` with a `PROP` v3 stub
-that carries dependency links and no objects of its own. Those links point at the real skin's parts,
-hosted in donor slots elsewhere. The stub is padded to the slot's exact uncompressed size with
-synthetic objects, so it still parses and still matches the table.
+For heavy multi-form skins (such as Exalted/Ultimate skins with `Ctrl+5` cycles), `borrow::rewrite`
+runs a **2-stage placement**:
+1. **Stage 1:** leaf assets (`.skn`, `.skl`, `.anm`, `.tex`, `.bnk`, `.wpk`) and leaf `.bin` files
+   are placed into own or donor slots.
+2. **Stage 2:** parent `.bin` files (including `skin0.bin` and animation graphs) are rewritten so
+   every `LINK`, `FILE`, and `STRING` reference points to the placed donor slots **before** the
+   parent `.bin` is itself compressed and hosted.
 
-## Donor slots
+## Dynamic donor pool & map-aware audio
 
-Parts that do not fit their own slot are hosted in a curated set of slots inside
-`Global.wad.client` — assets a match never loads. Every candidate is re-checked against the live
-table of contents before use, and only `Global.wad.client` may lend one, so an archive the interface
-loads is never borrowed from.
+Parts that do not fit their own slot are hosted across three verified donor pools:
+- **Dynamic font donors (`ux/fonts`):** discovered per installed client locale across `UI.wad.client`
+  and `Bootstrap.windows.wad.client` (up to 14.4 MB per slot) and cached in
+  `%LOCALAPPDATA%\Bullet\cache\font_donors.json`. Slots over 1.5 MB are reserved for heavy payloads
+  so 5-stack Party lobbies with multiple multi-form skins balance cleanly.
+- **Map-aware audio bank donors (`.bnk` / `.wpk`):** champion banks (tier 1) and active-map banks
+  (tier 2/3, separating `Map11` Summoner's Rift from `Map12` ARAM so Rift never borrows ARAM-only
+  banks), plus `.wpk` matching strictly into `BankKind::Wpk` slots.
+- **Curated `Global.wad.client` donors:** 44 proven-unloaded slots, automatically disabled for
+  `ASSETS/UX/TFT/*` whenever the active queue is TFT (`map_id == 22`).
 
-A part that finds no slot large enough is left out and the game keeps its own asset for it. The log
-names each one with its size, so a skin that loads with base pieces is diagnosable rather than
-mysterious.
+## Performance & HDD optimization
 
-## Arming sequence
+- **Persistent `BWS1` TOC cache + startup prewarm:** `host_index` persists slot metadata per game
+  build in `%LOCALAPPDATA%\Bullet\cache\wad_slots\*.bin`, and `prewarm_static_caches` warms both
+  `BWS1` and `font_donors.json` at startup in Windows background I/O mode (`THREAD_MODE_BACKGROUND_BEGIN`).
+- **Cooperative cancellation (`CancelOnDrop`):** switching skins in the carousel cancels any
+  in-flight `plan_patch` immediately so abandoned builds never compete for disk I/O.
+- **Adaptive multi-thread `zstd` (`zstdmt` + LDM):** large payloads (> 4 MiB, such as the 20 MB
+  `lol.stringtable`) jump directly to multi-thread LDM when the required compression ratio is >= 6x
+  and are cached in an in-memory LRU (16 entries).
 
-Arming is a named sequence; each step logs its own duration, so a failure names the step rather than
-only an error:
+## Arming sequence & safety properties
 
 | Step | What it guarantees |
 | --- | --- |
-| `start` | the mod list and game folder in use |
-| `guard_before_planning` | the game process does not exist yet |
-| `restore_previous` | a patch left by an earlier match is undone first |
-| `plan_patch` | the placement is computed in memory, with no overlay archive written |
-| `guard_before_writing` | the game did not start while planning |
-| `apply_patch` | the slots are written in place, in bytes and milliseconds |
+| `start` | Active mod list and resolved `Game` directory |
+| `guard_before_planning` | Waits briefly if a closing process is exiting (Reconnect), then refuses if the game is live |
+| `restore_previous` | Any patch left by an earlier match is undone first |
+| `plan_patch` | Placement computed in memory with zero full-archive copies |
+| `guard_before_writing` | Confirms the game did not start during planning |
+| `apply_patch` | Writes patched slots in place (shared hosts first, champion WADs last) and preserves timestamps |
 
-Write order is deliberate: `Global.wad.client` first, other shared hosts next, champion archives
-last; restoring walks the same order in reverse and stops at the first slot that does not restore.
-
-## Safety properties
-
-- **Never while the game runs.** Arming refuses to write once the game process exists, and refuses
-  again if the game starts during planning. A patch already in place is left alone until the match
-  ends.
-- **One writer at a time.** Applying and restoring are serialized, and a patch is only undone if it
-  is still the one the game's files carry. A newer patch is never undone by an older arming's
-  cleanup.
-- **Timestamps preserved.** Every archive's modification time is restored after a write and after a
-  restore, because the launcher reads modification time and size when deciding whether to repair.
-- **Crash recovery.** The original bytes of every patched slot are kept outside the game folder,
-  with a manifest, and are restored on the next start. That state is only cleared once every slot is
-  accounted for.
-- **Nothing is read back from disk to plan.** The placement is computed from the mod's entries in
-  memory, so arming does not copy or rewrite whole archives — which matters most when the game is
-  installed on a mechanical drive.
-
-## Provider order
-
-On-disk is the primary provider. The injection provider can be chosen explicitly, and the other
-providers remain as fallbacks; the active one is logged at startup.
+Crash recovery backs up every patched slot's original bytes atomically (`.tmp` + rename + `xxh3_64`
+verification) outside the game folder and restores them automatically on exit or next launch.

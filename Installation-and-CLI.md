@@ -6,7 +6,7 @@
 
 ### Option 1 — Installer
 
-Download `Bullet-Setup-x64.exe` from **[GitHub Releases](https://github.com/Isllanrx/Bullet/releases/latest)** and run it. Bullet runs as a standard user (`asInvoker`) after installation.
+Download `Bullet-Setup-x64.exe` from **[GitHub Releases](https://github.com/Isllanrx/Bullet/releases/latest)** and run it. No external mod manager or Pengu Loader is required: Bullet uses its built-in OnDisk WAD alignment engine and runs as a standard user (`asInvoker`), creating per-user data inside `%LOCALAPPDATA%\Bullet` on first launch.
 
 ### Option 2 — PowerShell CLI
 
@@ -14,7 +14,7 @@ Download `Bullet-Setup-x64.exe` from **[GitHub Releases](https://github.com/Isll
 irm https://raw.githubusercontent.com/Isllanrx/Bullet/main/install.ps1 | iex
 ```
 
-`install.ps1` downloads `SHA256SUMS` and `SHA256SUMS.sig`, verifies the installer hash before execution, and installs Bullet cleanly.
+`install.ps1` downloads `SHA256SUMS` (and `SHA256SUMS.sig`/`.asc` when published), verifies the 64-hex SHA-256 digest and Authenticode status before execution, and supports `-RequireSigned` and `-ExpectedSigner` to pin a code-signing certificate.
 
 ### Option 3 — Cargo CLI
 
@@ -30,15 +30,6 @@ Bullet includes a built-in 64-bit Mach-O patcher for macOS (`CPU_TYPE_X86_64` an
 
 ```bash
 command -v cargo >/dev/null 2>&1 || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && source "$HOME/.cargo/env"; cargo install --git https://github.com/Isllanrx/Bullet.git bullet-app --locked && bullet
-```
-
-Or clone and install locally:
-
-```bash
-git clone https://github.com/Isllanrx/Bullet.git
-cd Bullet
-cargo install --path crates/bullet-app --locked
-bullet
 ```
 
 To enable Bullet's **In-Client Carousel** on macOS, launch League of Legends with Chromium remote debugging enabled:
