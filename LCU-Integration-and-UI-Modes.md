@@ -16,9 +16,9 @@ Bullet connects across all Riot International regions, Tencent/WeGame installs, 
 3. **Tencent/WeGame Compatibility:** Automatically recognizes `wegame`/`rail_apps`/`TCLS`/`Global.zh_CN.wad.client`
    and `LeagueClient/Config/LeagueClientSettings.yaml`, keeping the Control Panel status green when
    the Tencent client runs elevated by default.
-4. **Reconnect Skin Switching:** Dropping to `GamePhase::Reconnect` resets failed-arm guards,
-   displays the Slint selector, waits briefly if the game process is still exiting, and re-arms the
-   newly chosen skin cleanly before reconnecting.
+4. **Reconnect Skin Switching:** Dropping to `GamePhase::Reconnect` resets the failed-arm, pending-arm
+   and LCU-divergence guards, displays the Slint selector, waits up to 3 s if the game process is
+   still exiting, and re-arms the newly chosen skin after a 50 ms debounce before reconnecting.
 
 ## Two Selection Modes (`IN_CLIENT_UI`)
 
@@ -26,8 +26,11 @@ Bullet connects across all Riot International regions, Tencent/WeGame installs, 
    - Synchronizes champion skins, chromas, custom mods, Identity cosmetics, Party status, and the
      **TFT Cosmetics** tab (Tacticians, Booms, Portals, Arenas) directly inside the client without
      Pengu Loader or external managers.
-   - Uses adaptive CDP pacing (backoff after timeouts, relaxed idle polling outside Champ Select) and
-     suppresses desktop chroma bulk-fetching while the Slint overlay is hidden to prevent client stutter.
+   - Uses adaptive CDP pacing (5 s backoff after a CDP error, 1.5 s idle drain, no dock reflow when
+     nothing changed) and suppresses desktop chroma bulk-fetching while the Slint overlay is hidden
+     and during `Reconnect`, to prevent client stutter.
+   - Identity catalogs (summoner icons, titles, skins; about 11 MB of JSON) load only when an
+     identity or backdrop is active, never at client launch.
    - Automatically falls back to the Slint desktop window during `Reconnect` or if CDP is unavailable.
 
 2. **Bullet Desktop Window (Slint):**

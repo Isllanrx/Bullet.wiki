@@ -57,8 +57,20 @@ Parts that do not fit their own slot are hosted across three verified donor pool
 - **Cooperative cancellation (`CancelOnDrop`):** switching skins in the carousel cancels any
   in-flight `plan_patch` immediately so abandoned builds never compete for disk I/O.
 - **Adaptive multi-thread `zstd` (`zstdmt` + LDM):** large payloads (> 4 MiB, such as the 20 MB
-  `lol.stringtable`) jump directly to multi-thread LDM when the required compression ratio is >= 6x
-  and are cached in an in-memory LRU (16 entries).
+  `lol.stringtable`) jump directly to multi-thread LDM when the required compression ratio is >= 6x.
+  LDM tries level 17 with a `2^25` window first (about 2.5x faster than level 19 and smaller), then
+  falls back through `(19, 23)`, `(19, 25)` and `(22, 23)`, using up to 16 worker threads.
+- **Persistent chunk cache:** solved large chunks are kept in an in-memory LRU (16 entries) and
+  persisted to `%LOCALAPPDATA%\Bullet\cache\wad_chunks_v1`, so the first arm after a restart does
+  not recompress them.
+- **Raw rewritten BINs:** `.bin` files rewritten by the borrow stage are handed to placement
+  uncompressed instead of being recompressed at `zstd` level 19, which saves about 780 ms per arm.
+- **Arming debounce:** 250 ms before the first arm and 300 ms when the pick changes, and 50 ms in
+  `Reconnect`, so a last-second lock or a reconnect swap is armed in time.
+- **Client-friendly prefetch:** the OS page-cache warm-up of the champion's WADs runs only in Champ
+  Select once a champion is chosen (never at client launch, in the lobby or in TFT), is capped at
+  192 MiB, reads 512 KiB at a time with a 16 ms pause between reads, and runs at background I/O
+  priority. It is cancelled as soon as the phase leaves Champ Select.
 
 ## Arming sequence & safety properties
 

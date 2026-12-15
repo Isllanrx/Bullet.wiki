@@ -1,6 +1,7 @@
 ### Bullet Wiki
 
 - [[Home]]
+- [[What's New in 1.21|Whats-New-1.21]]
 - [[Installation and CLI|Installation-and-CLI]]
 
 **Architecture & Domain**

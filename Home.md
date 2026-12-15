@@ -8,6 +8,7 @@ Welcome to the official technical documentation for **Bullet** — an open-sourc
 ## Layer-by-Layer Documentation
 
 ### Getting Started
+- **[What's New in 1.21](Whats-New-1.21)** — TFT cosmetics, first-try arming, Elementalist Lux voice and `Ctrl+5`, no client stutter, party and relay hardening.
 - **[Installation and CLI](Installation-and-CLI)** — Windows installer, PowerShell CLI, macOS Intel & Apple Silicon CLI, and building from source.
 
 ### Core & Application Architecture

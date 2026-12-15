@@ -6,7 +6,7 @@
 
 ### Option 1 — Installer
 
-Download `Bullet-Setup-x64.exe` from **[GitHub Releases](https://github.com/Isllanrx/Bullet/releases/latest)** and run it. No external mod manager or Pengu Loader is required: Bullet uses its built-in OnDisk WAD alignment engine and runs as a standard user (`asInvoker`), creating per-user data inside `%LOCALAPPDATA%\Bullet` on first launch.
+Download `Bullet-Setup-x64.exe` from **[GitHub Releases](https://github.com/Isllanrx/Bullet/releases/latest)** and run it. No external mod manager or Pengu Loader is required: Bullet uses its built-in OnDisk WAD alignment engine. The release build asks for administrator rights when it starts. On first launch it creates its per-user state and log folders inside `%LOCALAPPDATA%\Bullet`, so nothing depends on the installer having run as that user.
 
 ### Option 2 — PowerShell CLI
 
