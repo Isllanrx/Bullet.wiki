@@ -1,5 +1,8 @@
 # Bullet Technical Wiki
 
+> [!CAUTION]
+> **Bullet is currently not functional:** Riot Vanguard closes the game with a file integrity violation. Do not use it until a fix is released. See [What's New in 1.23](Whats-New-1.23).
+
 Welcome to the official technical documentation for **Bullet** — an open-source League of Legends skin changer, chroma & form selector, TFT cosmetic unlocker, and custom mod manager written in **Rust**.
 
 > **Full Installation Tutorial & Setup Guide:**
@@ -8,6 +11,7 @@ Welcome to the official technical documentation for **Bullet** — an open-sourc
 ## Layer-by-Layer Documentation
 
 ### Getting Started
+- **[What's New in 1.23](Whats-New-1.23)** — not functional warning, full loading for hard disks, faster first arm of a new skin, diagnosable logs.
 - **[What's New in 1.21](Whats-New-1.21)** — TFT cosmetics, first-try arming, Elementalist Lux voice and `Ctrl+5`, no client stutter, party and relay hardening.
 - **[Installation and CLI](Installation-and-CLI)** — Windows installer, PowerShell CLI, macOS Intel & Apple Silicon CLI, and building from source.
 
