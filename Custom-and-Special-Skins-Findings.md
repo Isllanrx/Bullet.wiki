@@ -87,9 +87,35 @@ entry may be incomplete. The 72 fall into these groups:
 | Condition, animation graph and effects | 4 |
 | Other combinations | 19 |
 
-The fix in development has no list of skins. It reads the installed game, looks for variants nothing asks for, and
-connects them to the ability only when the files leave a single explanation. When they do not, the skin stays as it is
-today and the log says what was found and why it was not used. Most of the 72 are not covered yet.
+The fix ([#131](https://github.com/Isllanrx/Bullet/pull/131)) has no list of skins. It reads the installed game, looks
+for variants nothing asks for, and connects them to the ability only when the files leave a single explanation:
+
+- **Animations** that nothing uses follow the buff of the one ability that has no variant.
+- **Effects on a bone only that skin has** last as long as the buff.
+- **Screen effects** that only that skin has, named after an ability, play for the owner while the ability lasts.
+
+When there is no single explanation, the skin stays as it is today and the log says what was found and why it was not
+used.
+
+Where the 72 stand, by skin number:
+
+| State | Skins |
+| --- | --- |
+| Solved from the game's files (7) | Rumble 3, Caitlyn 11, Katarina 12, Pyke 16, Vayne 11, Garen 13/44 |
+| The other look is on Ctrl+5; it follows the key, not the ability (18) | Aatrox 33, Akali 61, Caitlyn 22, Evelynn 24, Katarina 29, Master Yi 116, Mordekaiser 13/54, Morgana 26/80, Pyke 45, Renekton 26, Sett 66, Sona 17, Viego 43, Yone 19/58, Zeri 40 |
+| Not solved: the special part does not appear, the rest of the skin does (47) | Aatrox 20, Ahri 85, Anivia 17/27, Ashe 17, Brand 4, Cho'Gath 7, Darius 15/64, Dr. Mundo 9, Ekko 19/56, Evelynn 7/15/31, Garen 22/23, Irelia 37, Jax 14, Jhin 5/37, Jinx 20/29/60, Kai'Sa 40/70, Karma 54/70, Kayn 2/20, Kha'Zix 4, Lillia 46, Lucian 8/72, Master Yi 9/11, Olaf 169, Riven 16, Samira 30, Senna 56, Seraphine 1, Udyr 3, Vayne 25/64, Vladimir 5, Yasuo 9/87 |
+
+For the 47, the moment of the change is not written in the files Bullet reads: a time after the cast, stacks, kills. No
+rule was added for them, because a guess could break skins that work.
+
+**Compared with the game's own skins.** 9,009 generated skins and chromas were compared with the original, field by field
+in the skin object and its effect table. Apart from identity data, 216 differ: 194 by the Ctrl+5 cycle and 22 by the
+rules above. None is unexplained.
+
+**A finished skin could be lost.** Generating all 9,155 on a hard disk lost 146: another process still held a file just
+written, and the last step was not tried again. It now is. The same run ended with none lost.
+
+None of this has been proven in a real match yet.
 
 ## The log as evidence
 

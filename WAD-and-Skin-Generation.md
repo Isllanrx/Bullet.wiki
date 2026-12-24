@@ -30,6 +30,9 @@ archives (`DATA/FINAL/Champions/*.wad.client` and shared WADs) without bundling 
 - **Exalted & Multi-Form `Ctrl+5` Cycles:** Builds form markers, persistent conditions, per-form
   stencil VFX, merged multi-form `.skn`/`.skl` (keeping `BONE_PALETTES_FLAG`), and gear sound switches
   so forms cycle with `Ctrl+5` and persist across movement and spell casts.
+- **Looks chosen by skin id** ([#131](https://github.com/Isllanrx/Bullet/pull/131)): animations, effects and parts the game
+  picks by skin id are found in the game's files and tied to the ability that explains them. See
+  **[Custom and Special Skins: Findings](Custom-and-Special-Skins-Findings)**.
 - **Own Form Graph Key:** the generated animation graph lives under its own key,
   `Characters/{alias}/Animations/BulletFormsSkin{skin}`, in
   `data/characters/{alias}/animations/skin{skin}_bulletforms.bin`, and `skin0.bin` points

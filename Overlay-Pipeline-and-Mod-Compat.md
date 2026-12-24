@@ -1,6 +1,6 @@
 # Overlay Pipeline and Mod Compatibility (`bullet-inject` & `bullet-app`)
 
-Bullet's overlay pipeline prepares match content in tens to hundreds of milliseconds. Two providers consume it. The **on-disk** provider, the default, writes the skin into the game's own WAD archives before the game starts and restores them afterwards, with their tables of contents untouched — see **[On-Disk Injection](On-Disk-Injection)**. The bridge providers instead build a separate overlay tree and leave the installation untouched. The sections below describe the shared indexing, caching and arming machinery.
+Bullet's overlay pipeline prepares match content in tens to hundreds of milliseconds. Two providers consume it. The **on-disk** provider, the default, writes the skin into the game's own WAD archives before the game starts and restores them afterwards, with their tables of contents untouched — see **[On-Disk Injection](On-Disk-Injection)**. The patcher provider, which builds a separate overlay tree, stays in the source behind a build flag that is off: releases do not include it. The sections below describe the shared indexing, caching and arming machinery.
 
 ## Parallel Game Indexing (`overlay_builder::game_index`)
 
@@ -39,6 +39,9 @@ With the on-disk provider the overlay archive is never written. `plan` indexes t
 active mods and drops whatever is identical to the base game, all in memory, and the placement is
 computed from those entries. Only the chosen slots are written — typically a few hundred kilobytes
 instead of a full archive rewrite, which is what makes arming viable on a mechanical drive.
+
+What changes for large, texture-only, old and map mods is in
+**[Custom and Special Skins: Findings](Custom-and-Special-Skins-Findings)**.
 
 See **[On-Disk Injection](On-Disk-Injection)** for the table-of-contents constraint, the `skin0.bin`
 stub, donor slots, the arming steps and the recovery guarantees.
