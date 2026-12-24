@@ -1,6 +1,8 @@
 # What's New in 1.23
 
-> [!CAUTION]
+> [!NOTE]
+> **Solved in 1.24**, see [What's New in 1.24 to 1.30](Whats-New-1.30). The warning below is kept as a record of 1.23.
+>
 > **Bullet is currently not functional.** On 2026-12-16 Riot Vanguard closed a match that used the on-disk
 > provider with "your game files are corrupted, Riot Vanguard integrity violation". Do not use Bullet until a fix
 > is released. If you saw this error, run **Repair** for League of Legends in the Riot Client.

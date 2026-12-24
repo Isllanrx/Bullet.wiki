@@ -1,7 +1,7 @@
 # On-Disk Injection (`bullet-inject::wadalign`)
 
-> [!CAUTION]
-> On 2026-12-16 Riot Vanguard closed a match armed by this provider with "your game files are corrupted, Riot Vanguard integrity violation" (game exit code `0x1B6E`). Bullet is not functional until this is resolved; do not use it.
+> [!NOTE]
+> On 2026-12-16 a match armed by this provider was closed with "your game files are corrupted, Riot Vanguard integrity violation" (game exit code `0x1B6E`). Solved in 1.24. If you still see this error, run **Repair** for League of Legends in the Riot Client and open an issue.
 
 Bullet's primary injection provider writes the chosen skin **into the game's own WAD archives**,
 before the game process starts, and restores them afterwards. There is no in-game DLL hook and no

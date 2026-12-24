@@ -1,6 +1,7 @@
 ### Bullet Wiki
 
 - [[Home]]
+- [[What's New in 1.24 to 1.30|Whats-New-1.30]]
 - [[What's New in 1.23|Whats-New-1.23]]
 - [[What's New in 1.21|Whats-New-1.21]]
 - [[Installation and CLI|Installation-and-CLI]]
@@ -15,6 +16,7 @@
 - [[WAD and Skin Generation|WAD-and-Skin-Generation]]
 - [[Overlay Pipeline and Mod Compat|Overlay-Pipeline-and-Mod-Compat]]
 - [[On-Disk Injection|On-Disk-Injection]]
+- [[Custom and Special Skins: Findings|Custom-and-Special-Skins-Findings]]
 
 **Platform & Security**
 - [[macOS Support|macOS-Support]]
