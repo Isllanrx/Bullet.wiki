@@ -105,8 +105,19 @@ Where the 72 stand, by skin number:
 | The other look is on Ctrl+5; it follows the key, not the ability (18) | Aatrox 33, Akali 61, Caitlyn 22, Evelynn 24, Katarina 29, Master Yi 116, Mordekaiser 13/54, Morgana 26/80, Pyke 45, Renekton 26, Sett 66, Sona 17, Viego 43, Yone 19/58, Zeri 40 |
 | Not solved: the special part does not appear, the rest of the skin does (47) | Aatrox 20, Ahri 85, Anivia 17/27, Ashe 17, Brand 4, Cho'Gath 7, Darius 15/64, Dr. Mundo 9, Ekko 19/56, Evelynn 7/15/31, Garen 22/23, Irelia 37, Jax 14, Jhin 5/37, Jinx 20/29/60, Kai'Sa 40/70, Karma 54/70, Kayn 2/20, Kha'Zix 4, Lillia 46, Lucian 8/72, Master Yi 9/11, Olaf 169, Riven 16, Samira 30, Senna 56, Seraphine 1, Udyr 3, Vayne 25/64, Vladimir 5, Yasuo 9/87 |
 
-For the 47, the moment of the change is not written in the files Bullet reads: a time after the cast, stacks, kills. No
-rule was added for them, because a guess could break skins that work.
+The 47 are not one problem. A second reading split them:
+
+| What is missing | Skins |
+| --- | --- |
+| An effect or part shown while a buff, stack count, clip or cast lasts | 16 |
+| Animations of the skin that nothing asks for | 12 |
+| Entries of the effect table, or parts shown from the start | 10 |
+| Skins with levels: the chosen level has to be fixed | 3 |
+| Probably nothing: only icons, previews or removed entries differ (Jinx 20/29, Seraphine 1, Aatrox 20, Udyr 3) | 5 |
+| Not read yet (Olaf 169) | 1 |
+
+In most of the first group that was checked, the buff and the effect are in the game's files under readable names. The
+link between them is not, so a rule has to infer it without touching skins that already work. This is the next step.
 
 **Compared with the game's own skins.** 9,009 generated skins and chromas were compared with the original, field by field
 in the skin object and its effect table. Apart from identity data, 216 differ: 194 by the Ctrl+5 cycle and 22 by the
